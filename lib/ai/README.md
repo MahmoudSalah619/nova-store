@@ -30,19 +30,29 @@ ChatWidget (browser)                      components/chat/
 |---|---|
 | `config.ts` | Model, fallback models, effort, limits (calls per turn, message size, rate limit), feature switches. |
 | `model.ts` | Creates the chat model (OpenRouter). The only file that knows the provider. |
-| `identity.ts` | Store facts and policies, page list, and the fixed out-of-scope reply. **Edit policies here.** |
+| `identity.ts` | Store name, page list, and the fixed out-of-scope reply. |
 | `prompt.ts` | The agent's system prompt and the scope-guard prompt. |
 | `scope-guard.ts` | Layer 1 of scope enforcement: the classifier the graph's `guard` node runs. |
 | `agent.ts` | The LangGraph graph: guard → agent ⇄ tools → finish, call limits, live page state. |
 | `context.ts` | Per-request data tools can read (token, verified user, cart). Never sent to the model. |
 | `events.ts` | The stream protocol and the allow-list of browser actions. |
-| `tools/general.ts` | Store info, open a page, calculator, current time. |
+| `tools/general.ts` | Store document search, open a page, calculator, current time. |
 | `tools/catalog.ts` | Public API: products, categories, subcategories, brands, reviews. |
 | `tools/account.ts` | Signed-in API: account status, wishlist (read/add/remove), orders, addresses. |
 | `tools/cart.ts` | The browser cart: view, add, change quantity, remove. |
 | `tools/shared.ts` | Helpers: authed API calls, error wrapping, product summaries, status/actions. |
 | `tools/skills.ts` | `load_skill`: returns a skill's full playbook. |
 | `skills/` | The playbooks: `order-management`, `refund-management`, `product-analysis`. |
+
+## Store documents (RAG)
+
+Policies and store facts are Markdown files in `knowledge/`. **Edit them there.** `search_store_docs` returns the most relevant sections, and the model answers from those.
+
+- `lib/rag/documents.ts` splits each file into one chunk per `##` section.
+- `lib/rag/embeddings.ts` embeds text through OpenRouter (`EMBEDDING_MODEL`).
+- `lib/rag/search.ts` keeps the vectors in memory and ranks by cosine similarity. Without a key, or if the request fails, it ranks by shared words (English only).
+
+The index is built on the first search. Restart the server after editing a document or skill. The assistant repeats what the documents say. **The current policies are made-up demo content** (including the support address); replace them before real use.
 
 ## Skills
 
@@ -54,7 +64,7 @@ Skills are playbooks for request types that need more than a tool call: which to
 | `refund-management` | Refunds, returns, damaged or wrong items. Checks the order against the 30-day policy and says plainly that it can't start a refund (the API has no refund endpoint). |
 | `product-analysis` | "Which is better?", "best X under Y". Compares 2–4 products on price, rating (and how many ratings), stock and reviews, then recommends one. |
 
-To add a skill: write `skills/<name>.ts` exporting a `Skill`, then add it to `SKILLS` in `skills/index.ts`. Skills must stay inside the store's scope; the scope guard still refuses anything else (a general code-review skill was left out for that reason).
+To add a skill: write `skills/<name>.md` (a `name` and `description` between `---` lines, then the instructions), then add the file to `SKILLS` in `skills/index.ts`. Skills must stay inside the store's scope; the scope guard still refuses anything else (a general code-review skill was left out for that reason).
 
 ## Staying on topic
 

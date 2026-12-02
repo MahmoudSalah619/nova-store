@@ -70,8 +70,8 @@ export default async function HomePage() {
         <div className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 py-8 text-sm sm:grid-cols-3 sm:px-6">
           {[
             ["Cash on delivery", "Pay when your order arrives"],
-            ["30-day returns", "No questions asked"],
-            ["Genuine brands", "Sourced directly from makers"],
+            ["30-day returns", "Unused items in original packaging"],
+            ["Genuine brands", "Authentic products"],
           ].map(([title, body]) => (
             <div key={title}>
               <p className="font-medium">{title}</p>

@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
   },
+  // The assistant reads these Markdown files at runtime, so deploy them with the chat route.
+  outputFileTracingIncludes: { "/api/chat": ["./knowledge/**/*.md", "./lib/ai/skills/*.md"] },
   cacheComponents: true,
   partialPrefetching: true,
   images: {
