@@ -15,6 +15,7 @@ import { CHANGE_TOOLS } from "../lib/ai/claim-guard";
 import { AI_CONFIG } from "../lib/ai/config";
 import { CACHEABLE } from "../lib/ai/loop-guard";
 import { SCOPE_GUARD_SETTINGS } from "../lib/ai/scope-guard";
+import { loadChunks } from "../lib/rag/documents";
 import { toolGroups, tools } from "../lib/ai/tools";
 
 /** Lines shown under each node's name. A node missing here just shows its name. */
@@ -57,6 +58,13 @@ async function main() {
   // Building the graph creates the chat model, which insists on a key. Nothing is sent, so a placeholder is fine.
   process.env.OPENROUTER_API_KEY ||= "not-needed-for-drawing";
   const graph = await getAgent().getGraphAsync();
+
+  const sections = await loadChunks();
+  const documents = new Set(sections.map((c) => c.source)).size;
+  NODE_NOTES.tools.push(
+    `RAG · ${documents} documents · ${sections.length} sections`,
+    `${AI_CONFIG.embeddingModel} · Memgraph vector index`,
+  );
 
   const lines = ["flowchart TD"];
   for (const id of Object.keys(graph.nodes)) {

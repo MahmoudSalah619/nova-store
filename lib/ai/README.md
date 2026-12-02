@@ -50,9 +50,10 @@ Policies and store facts are Markdown files in `knowledge/`. **Edit them there.*
 
 - `lib/rag/documents.ts` splits each file into one chunk per `##` section.
 - `lib/rag/embeddings.ts` embeds text through OpenRouter (`EMBEDDING_MODEL`).
-- `lib/rag/search.ts` keeps the vectors in memory and ranks by cosine similarity. Without a key, or if the request fails, it ranks by shared words (English only).
+- `lib/rag/graph-store.ts` searches the copy in Memgraph. `npm run graph:docs` loads it as `(:Document)-[:HAS_SECTION]->(:DocSection)` with a vector index.
+- `lib/rag/search.ts` uses Memgraph first. If it's off, empty or older than the files, vectors are built and compared in memory. If embeddings fail, sections are ranked by shared words (English only).
 
-The index is built on the first search. Restart the server after editing a document or skill. The assistant repeats what the documents say. **The current policies are made-up demo content** (including the support address); replace them before real use.
+After editing a document, run `npm run graph:docs` and restart the server (a skill edit needs only the restart). The assistant repeats what the documents say. **The current policies are made-up demo content** (including the support address); replace them before real use.
 
 ## Skills
 

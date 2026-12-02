@@ -1,16 +1,15 @@
 /**
- * Retrieval over the store documents. The index is built in memory on first use: the corpus is a handful
- * of short files, so there's no vector database and no index file to keep in sync.
+ * Retrieval over the store documents, by embedding similarity. Sources, in order:
  *
- * Chunks are ranked by embedding similarity. If embeddings can't be used (no API key, request failed),
- * they're ranked by shared words instead, so policy questions still get an answer.
+ * 1. Memgraph's vector index (graph-store.ts), if `npm run graph:docs` loaded the current documents.
+ * 2. Vectors built in memory on first use, when Memgraph is off, empty or out of date.
+ * 3. Shared words, when embeddings can't be used (no API key, request failed).
  */
 import { loadChunks, type Chunk } from "./documents";
 import { embed } from "./embeddings";
+import { asText, searchGraph } from "./graph-store";
 
-export type SearchResult = { method: "embeddings" | "keywords"; chunks: Chunk[] };
-
-const asText = (c: Chunk) => `${c.title}\n${c.section}\n${c.text}`;
+export type SearchResult = { method: "memgraph" | "embeddings" | "keywords"; chunks: Chunk[] };
 
 let chunkCache: Promise<Chunk[]> | null = null;
 let vectorCache: Promise<number[][]> | null = null;
@@ -69,8 +68,15 @@ export async function searchDocs(query: string, limit = 5): Promise<SearchResult
 
   if (process.env.OPENROUTER_API_KEY) {
     try {
-      const vectors = await getVectors(chunks);
       const [q] = await embed([query]);
+      try {
+        const found = await searchGraph(q, chunks, limit);
+        if (found) return { method: "memgraph", chunks: found };
+        console.warn("[rag] Memgraph's documents are missing or out of date (npm run graph:docs); searching in memory");
+      } catch (err) {
+        console.warn("[rag] Memgraph unavailable, searching in memory:", err instanceof Error ? err.message : err);
+      }
+      const vectors = await getVectors(chunks);
       return { method: "embeddings", chunks: top(chunks.map((chunk, i) => ({ chunk, score: cosine(q, vectors[i]) }))) };
     } catch (err) {
       console.warn("[rag] embeddings unavailable, using keyword search:", err);

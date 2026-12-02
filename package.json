@@ -9,6 +9,7 @@
     "graph:up": "docker compose up -d --wait",
     "graph:down": "docker compose down",
     "graph:sync": "tsx --env-file-if-exists=.env scripts/sync-graph.ts",
+    "graph:docs": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local scripts/sync-docs.ts",
     "agent:graph": "tsx --env-file-if-exists=.env scripts/draw-agent-graph.ts"
   },
   "dependencies": {
