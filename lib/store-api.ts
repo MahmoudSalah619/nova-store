@@ -3,8 +3,24 @@
 
 import { API_BASE, type ListResponse } from "./types";
 
+/**
+ * GET from the store API, retrying its occasional 429/5xx so one bad response doesn't fail a build.
+ * The signal is a timeout, and also stops React from handing a retry the memoized failed response.
+ */
+export async function fetchStore(path: string, attempts = 4): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const res = await fetch(`${API_BASE}${path}`, { signal: AbortSignal.timeout(10_000) });
+      if (attempt === attempts || (res.status !== 429 && res.status < 500)) return res;
+    } catch (error) {
+      if (attempt === attempts) throw error;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** (attempt - 1)));
+  }
+}
+
 export async function getJSON<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`);
+  const res = await fetchStore(path);
   if (!res.ok) throw new Error(`API ${res.status} for ${path}`);
   return res.json();
 }
