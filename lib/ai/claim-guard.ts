@@ -40,7 +40,15 @@ const ACTION_PATTERNS: RegExp[] = [
 /** "Here's how things are now": implies a change, but can list products that weren't touched (a cart summary). */
 const STATE_PATTERNS: RegExp[] = [/\b(?:is|are)\s+now\s+(?:in|on|set)\b/i, /\byour (?:cart|wishlist) now\b/i];
 
-const claimsAction = (text: string) => ACTION_PATTERNS.some((p) => p.test(text));
+/**
+ * "If the serial number has been removed, …" states a condition, not something that happened (policy answers
+ * are full of these), so "if" and "unless" clauses are dropped, up to the next punctuation, before matching.
+ */
+const withoutConditions = (text: string) => text.replace(/\b(?:if|unless)\b[^.,;:!?\n]*/gi, " ");
+const claimsAction = (text: string) => {
+  const stated = withoutConditions(text);
+  return ACTION_PATTERNS.some((p) => p.test(stated));
+};
 export const claimsChange = (text: string) => claimsAction(text) || STATE_PATTERNS.some((p) => p.test(text));
 
 /** Splits a reply into sentences and lines, so a claim can be tied to the products it names. */

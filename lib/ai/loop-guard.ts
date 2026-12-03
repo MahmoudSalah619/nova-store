@@ -19,7 +19,7 @@ export const CACHEABLE = new Set([
   "list_subcategories",
   "list_brands",
   "get_product_reviews",
-  "get_store_info",
+  "search_store_docs",
 ]);
 
 /** Same arguments in any key order. */

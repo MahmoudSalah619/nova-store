@@ -1,28 +1,34 @@
 /**
- * General tools: store knowledge, navigation, arithmetic and time.
- * None of these call the store API.
+ * General tools: store documents, navigation, arithmetic and time.
+ * None of these call the store API. Document search calls the embeddings endpoint (lib/rag).
  */
 import { tool } from "langchain";
 import { z } from "zod";
-import { STORE, type PolicyTopic, type StorePage } from "../identity";
-import { clientAction, result, type Runtime } from "./shared";
+import { searchDocs } from "@/lib/rag/search";
+import { STORE, type StorePage } from "../identity";
+import { clientAction, result, safely, status, type Runtime } from "./shared";
 
-const policyTopics = Object.keys(STORE.policies) as [PolicyTopic, ...PolicyTopic[]];
 const pageNames = Object.keys(STORE.pages) as [StorePage, ...StorePage[]];
 
-export const getStoreInfo = tool(
-  async ({ topic }) =>
-    result({
-      store: STORE.name,
-      currency: STORE.currency,
-      ...(topic ? { [topic]: STORE.policies[topic] } : { policies: STORE.policies }),
+export const searchStoreDocs = tool(
+  async ({ query }, runtime: Runtime) =>
+    safely(async () => {
+      status(runtime, "Checking store information…");
+      const { chunks } = await searchDocs(query);
+      return result({
+        store: STORE.name,
+        passages: chunks.map(({ source, title, section, text }) => ({ source, title, section, text })),
+        ...(chunks.length ? {} : { message: "Nothing in the store documents matches. Say you don't know." }),
+      });
     }),
   {
-    name: "get_store_info",
+    name: "search_store_docs",
     description:
-      "Get the store's own policies: payment, shipping, returns, account, orders, cart, contact. " +
-      "Use this for any question about how shopping on the site works. Omit topic to get all policies.",
-    schema: z.object({ topic: z.enum(policyTopics).optional() }),
+      "Search the store's documents: payment, delivery times and shipping, returns, refunds and exchanges, warranty, " +
+      "accounts and privacy, orders and cancelling, cart and wishlist, prices and discounts, stock and reviews, sizes, " +
+      "product care and electronics setup, contacting support, and what the store sells. Use this for any question about the store or how shopping on the site works. " +
+      "Passages may be only loosely related: use the ones that answer the question and ignore the rest.",
+    schema: z.object({ query: z.string().min(1).describe("What you need to know, as a short question in English") }),
   },
 );
 
@@ -90,4 +96,4 @@ export const getCurrentTime = tool(
   },
 );
 
-export const generalTools = [getStoreInfo, openPage, calculate, getCurrentTime];
+export const generalTools = [searchStoreDocs, openPage, calculate, getCurrentTime];

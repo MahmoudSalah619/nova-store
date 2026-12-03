@@ -1,6 +1,7 @@
 # Local Memgraph for the shopping assistant's graph tools (docs/memgraph/README.md).
 #   npm run graph:up     start Memgraph + Lab (http://localhost:3010)
 #   npm run graph:sync   load the catalog from the Route API
+#   npm run graph:docs   load the store documents and their embeddings (for the assistant's document search)
 #   npm run graph:down   stop both; data stays in the mg_lib volume
 name: nova-store
 

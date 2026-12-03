@@ -9,7 +9,7 @@ flowchart TD
   __start__([start]):::terminal
   guard["<b>guard</b><br/><small>scope check · on</small><br/><small>effort low · last 6 turns · fails open</small>"]:::step
   agent["<b>agent</b><br/><small>z-ai/glm-5.3-flash</small><br/><small>max 8 model calls · 12 tool calls</small><br/><small>claim guard · checks 5 change tools</small>"]:::step
-  tools["<b>tools</b><br/><small>24 tools in 6 groups</small><br/><small>loop guard · skips repeats of 7 lookups</small>"]:::step
+  tools["<b>tools</b><br/><small>24 tools in 6 groups</small><br/><small>loop guard · skips repeats of 7 lookups</small><br/><small>RAG · 16 documents · 115 sections</small><br/><small>openai/text-embedding-3-small · Memgraph vector index</small>"]:::step
   finish["<b>finish</b><br/><small>final reply with tools off</small><br/><small>pending calls answered not run</small>"]:::step
   __end__([end]):::terminal
   __start__ --> guard
@@ -29,11 +29,11 @@ flowchart TD
 | Group | Count | Tools |
 | --- | --- | --- |
 | skills | 1 | `load_skill` |
-| general | 4 | `get_store_info`, `open_page`, `calculate`, `get_current_time` |
+| general | 4 | `search_store_docs`, `open_page`, `calculate`, `get_current_time` |
 | catalog | 6 | `search_products`, `get_product_details`, `list_categories`, `list_subcategories`, `list_brands`, `get_product_reviews` |
 | graph | 3 | `find_related_products`, `get_brand_overview`, `get_category_brands` |
 | account | 6 | `get_account_status`, `get_my_wishlist`, `add_to_wishlist`, `remove_from_wishlist`, `get_my_orders`, `get_my_addresses` |
 | cart | 4 | `view_cart`, `add_to_cart`, `update_cart_quantity`, `remove_from_cart` |
 
 - **Claim guard** checks replies against changes made by: `add_to_cart`, `update_cart_quantity`, `remove_from_cart`, `add_to_wishlist`, `remove_from_wishlist`.
-- **Loop guard** skips repeated calls to: `search_products`, `get_product_details`, `list_categories`, `list_subcategories`, `list_brands`, `get_product_reviews`, `get_store_info`.
+- **Loop guard** skips repeated calls to: `search_products`, `get_product_details`, `list_categories`, `list_subcategories`, `list_brands`, `get_product_reviews`, `search_store_docs`.

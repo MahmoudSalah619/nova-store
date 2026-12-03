@@ -12,6 +12,8 @@ export const AI_CONFIG = {
   /** Reasoning effort for models that support it. Shopping chat is short and tool-driven; "low" keeps replies quick. */
   effort: (process.env.CHAT_EFFORT as "low" | "medium" | "high") || "low",
   maxOutputTokens: 4096,
+  /** OpenRouter embedding model for searching the store documents (lib/rag). */
+  embeddingModel: process.env.EMBEDDING_MODEL || "openai/text-embedding-3-small",
   /** Shown on your OpenRouter dashboard as the app making the requests. */
   siteUrl: process.env.SITE_URL || "http://localhost:3000",
   siteName: "Nova Store",

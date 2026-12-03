@@ -129,10 +129,10 @@ Relationship queries over the Memgraph catalog graph. It's filled by `npm run gr
 
 ## General (`lib/ai/tools/general.ts`)
 
-### `get_store_info`
-- **Description:** Get the store's own policies: payment, shipping, returns, account, orders, cart, contact. Use this for any question about how shopping on the site works. Omit topic to get all policies.
+### `search_store_docs`
+- **Description:** Search the store's documents: payment, delivery times and shipping, returns, refunds and exchanges, warranty, accounts, orders and cancelling, cart, contacting support, and what the store sells. Use this for any question about the store or how shopping on the site works. Passages may be only loosely related: use the ones that answer the question and ignore the rest.
 - **Schema:**
-  - `topic?`: enum `payment | shipping | returns | account | orders | cart | contact`
+  - `query`: string. What you need to know, as a short question in English.
 
 ### `open_page`
 - **Description:** Open a page of the store in the user's browser. Use only when the user asks to go somewhere (e.g. "take me to checkout", "show me my orders"). Pages: home (Home page with best sellers and categories); shop (All products with category, brand, search and sort filters); cart (The shopping cart); checkout (Place a cash-on-delivery order (requires sign-in)); wishlist (Saved products (requires sign-in)); orders (Order history (requires sign-in)); login (Sign in or register); product (one product page, needs productId).
@@ -194,7 +194,7 @@ add_to_wishlist
 remove_from_wishlist
 get_my_orders
 get_my_addresses
-get_store_info
+search_store_docs
 open_page
 calculate
 get_current_time

@@ -1,10 +1,9 @@
-import { STORE } from "../identity";
-import type { Skill } from "./types";
+---
+name: order-management
+description: Find the user's orders and explain them: status, items, totals, payment and delivery.
+---
 
-export const orderManagement: Skill = {
-  name: "order-management",
-  description: "Find the user's orders and explain them: status, items, totals, payment and delivery.",
-  instructions: `# Order management
+# Order management
 
 Use this when the user asks about their orders: "where is my order", "what did I buy", "was I charged", "how much was my last order", "show my orders".
 
@@ -20,10 +19,10 @@ Use this when the user asks about their orders: "where is my order", "what did I
 ## What the fields mean
 - orderNumber: show it as "#10959".
 - placedOn: the date the order was placed.
-- payment "cash": cash on delivery. ${STORE.policies.payment}
+- payment "cash": cash on delivery. For other payment questions, call search_store_docs.
 - paid false and delivered false: placed and waiting to be delivered. Nothing has been paid yet; they pay the courier on delivery.
 - delivered true: delivered. paid true: the cash payment was recorded.
-- total: the full amount of the order in ${STORE.currency}, including anything the store added. Show it as "${STORE.currency} 5,998".
+- total: the full amount of the order in {currency}, including anything the store added. Show it as "{currency} 5,998".
 - items: title × quantity at the price each.
 
 ## Format
@@ -31,7 +30,6 @@ Start with the status in one sentence ("Order #10959 from 12 Nov hasn't been del
 For "show my orders", give one line per order: number, date, total, status. At most 5 unless they ask for more.
 
 ## Limits (say these plainly if asked)
-- There is no tracking number, courier name or delivery date in the order data. Don't guess an arrival time.
-- You can't cancel, change or re-send an order, or change its address. The site has no way to do that online.
-- For a refund or return, load the refund-management skill.`,
-};
+- There is no tracking number, courier name or delivery date in the order data. Don't promise an arrival date; for typical delivery times, call search_store_docs.
+- You can't cancel, change or re-send an order, or change its address, and neither can the site. Call search_store_docs for how to ask support.
+- For a refund or return, load the refund-management skill.
