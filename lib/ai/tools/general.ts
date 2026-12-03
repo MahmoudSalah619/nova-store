@@ -25,7 +25,8 @@ export const searchStoreDocs = tool(
     name: "search_store_docs",
     description:
       "Search the store's documents: payment, delivery times and shipping, returns, refunds and exchanges, warranty, " +
-      "accounts, orders and cancelling, cart, contacting support, and what the store sells. Use this for any question about the store or how shopping on the site works. " +
+      "accounts and privacy, orders and cancelling, cart and wishlist, prices and discounts, stock and reviews, sizes, " +
+      "product care and electronics setup, contacting support, and what the store sells. Use this for any question about the store or how shopping on the site works. " +
       "Passages may be only loosely related: use the ones that answer the question and ignore the rest.",
     schema: z.object({ query: z.string().min(1).describe("What you need to know, as a short question in English") }),
   },
