@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useAccount } from "@/components/account-provider";
 import { useCart } from "@/components/cart-provider";
 import { OrderSummary } from "@/components/order-summary";
@@ -42,6 +42,16 @@ export default function CheckoutPage() {
       if (saved) setFields((f) => ({ ...f, ...JSON.parse(saved) }));
     } catch {}
   }, []);
+
+  // Cache Components keeps this page alive (hidden) after navigating away, so a placed order would
+  // still be in state on the next visit and show the confirmation again. Clear it once the page is hidden.
+  useLayoutEffect(
+    () => () => {
+      setOrder(null);
+      setError(null);
+    },
+    [],
+  );
 
   const set = (key: keyof ShippingAddress) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const value = key === "phone" ? e.target.value.replace(/\D/g, "").slice(0, 11) : e.target.value;

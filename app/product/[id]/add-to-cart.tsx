@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { useCart, type CartProduct } from "@/components/cart-provider";
 import { QuantityStepper } from "@/components/quantity-stepper";
 
@@ -10,6 +10,16 @@ export function AddToCart({ product }: { product: CartProduct }) {
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const soldOut = product.stock <= 0;
+
+  // Cache Components keeps this page alive (hidden) after navigating away, so clear the
+  // "Added" message and the chosen quantity once it's hidden; the next visit starts fresh.
+  useLayoutEffect(
+    () => () => {
+      setAdded(false);
+      setQuantity(1);
+    },
+    [],
+  );
 
   return (
     <div className="mt-8 space-y-4">
