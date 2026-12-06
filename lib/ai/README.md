@@ -40,6 +40,7 @@ ChatWidget (browser)                      components/chat/
 | `tools/catalog.ts` | Public API: products, categories, subcategories, brands, reviews. |
 | `tools/account.ts` | Signed-in API: account status, wishlist (read/add/remove), orders, addresses. |
 | `tools/cart.ts` | The browser cart: view, add, change quantity, remove. |
+| `tools/checkout.ts` | `prepare_checkout`: checks shipping details and the cart, then shows an order preview (see Checkout in the chat). |
 | `tools/shared.ts` | Helpers: authed API calls, error wrapping, product summaries, status/actions. |
 | `tools/skills.ts` | `load_skill`: returns a skill's full playbook. |
 | `skills/` | The playbooks: `order-management`, `refund-management`, `product-analysis`. |
@@ -64,6 +65,7 @@ Skills are playbooks for request types that need more than a tool call: which to
 | `order-management` | "Where is my order?", order history, what was charged. Explains status, payment and items from `get_my_orders`. |
 | `refund-management` | Refunds, returns, damaged or wrong items. Checks the order against the 30-day policy and says plainly that it can't start a refund (the API has no refund endpoint). |
 | `product-analysis` | "Which is better?", "best X under Y". Compares 2–4 products on price, rating (and how many ratings), stock and reviews, then recommends one. |
+| `checkout` | "Check out", "order this". Collects address, city and phone (or a saved address), calls `prepare_checkout`, and asks the user to press Place order. |
 
 To add a skill: write `skills/<name>.md` (a `name` and `description` between `---` lines, then the instructions), then add the file to `SKILLS` in `skills/index.ts`. Skills must stay inside the store's scope; the scope guard still refuses anything else (a general code-review skill was left out for that reason).
 
@@ -83,10 +85,21 @@ Models sometimes say "Done!" without calling the tool, especially when earlier m
 - **Loop guard** (`loop-guard.ts`): checked by the graph's `tools` node. An identical catalog lookup repeated in one turn isn't run again; the model is told to answer or search differently. A model once repeated the same search until it hit the model-call limit.
 - **Emoji filter:** the API route removes emojis from streamed text, since models copy them from the chat history.
 
+## Checkout in the chat
+
+The agent can prepare an order but never place one. The steps:
+
+1. The `checkout` skill asks for the street address, city and mobile number (or offers a saved address from `get_my_addresses`).
+2. `prepare_checkout` checks them with the same rules as `/checkout` (`lib/checkout.ts`): an Egyptian mobile number, a city we deliver to, an address of at least 5 characters. It also prices each cart line from the store API and checks stock. If anything is missing or wrong, it tells the model which fields to ask about again.
+3. If everything checks out, it sends a `checkout_preview` action. The widget shows it as an order card under the reply, with a **Place order** button (`components/chat/checkout-card.tsx`).
+4. The order is placed from the browser only when the user presses the button, using the same code as the checkout page. Before placing, the widget checks that the cart still matches the preview. The receipt "Placed order #…" is added to the reply, and the cart is cleared. Only the newest preview can be placed.
+
+A saved address's phone number fills in the order but is never shown to the model (the tool result shows only the last 4 digits).
+
 ## What the agent can't do (on purpose)
 
 - Sign in, register, or change passwords or profile details. Credentials don't belong in a chat.
-- Place orders or start a card checkout. Money moves only from `/checkout`.
+- Place an order by itself or take a card payment. It can only show an order preview; the user presses Place order (see Checkout in the chat).
 - Write, edit or delete reviews.
 - Call `GET /users` or `GET /orders`. Those endpoints return every customer's data.
 

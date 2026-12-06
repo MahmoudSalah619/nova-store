@@ -1,6 +1,7 @@
 import { accountTools } from "./account";
 import { cartTools } from "./cart";
 import { catalogTools } from "./catalog";
+import { checkoutTools } from "./checkout";
 import { generalTools } from "./general";
 import { graphTools } from "./graph";
 import { skillTools } from "./skills";
@@ -13,6 +14,7 @@ export const toolGroups = {
   graph: graphTools,
   account: accountTools,
   cart: cartTools,
+  checkout: checkoutTools,
 };
 
 /** Every tool the agent can call. */

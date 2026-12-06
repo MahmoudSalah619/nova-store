@@ -8,30 +8,19 @@ import { useAccount } from "@/components/account-provider";
 import { useCart } from "@/components/cart-provider";
 import { OrderSummary } from "@/components/order-summary";
 import { formatPrice } from "@/lib/format";
+import { CITIES, placeCashOrder, validateShipping, type ShippingErrors } from "@/lib/checkout";
 import type { Order, ShippingAddress } from "@/lib/types";
-
-const CITIES = ["Cairo", "Giza", "Alexandria", "Mansoura", "Tanta", "Asyut", "Luxor", "Aswan", "Port Said", "Suez", "Hurghada"];
 
 /** Keeps what a guest typed while they go sign in, so they come back to a filled form. */
 const DRAFT_KEY = "nova-checkout-draft";
 const LOGIN_URL = "/login?next=/checkout";
-
-type Errors = Partial<Record<keyof ShippingAddress, string>>;
-
-function validate(f: ShippingAddress): Errors {
-  const e: Errors = {};
-  if (f.details.trim().length < 5) e.details = "Enter your street address";
-  if (!f.city.trim()) e.city = "Choose a city";
-  if (!/^01[0125]\d{8}$/.test(f.phone)) e.phone = "An Egyptian mobile number, e.g. 01012345678";
-  return e;
-}
 
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, subtotal, ready, clear } = useCart();
   const { user, ready: accountReady, api } = useAccount();
   const [fields, setFields] = useState<ShippingAddress>({ details: "", phone: "", city: "Cairo" });
-  const [errors, setErrors] = useState<Errors>({});
+  const [errors, setErrors] = useState<ShippingErrors>({});
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<Order | null>(null);
@@ -65,29 +54,9 @@ export default function CheckoutPage() {
     if (errors[key]) setErrors((er) => ({ ...er, [key]: undefined }));
   };
 
-  /** The order API works from the server-side cart, so mirror the local cart there first. */
-  async function placeOrder() {
-    setStatus("Preparing your cart…");
-    await api("/cart", { method: "DELETE" }).catch(() => {}); // start clean; fails harmlessly if already empty
-    let cartId = "";
-    for (const item of items) {
-      const res = await api<{ cartId: string }>("/cart", { method: "POST", body: JSON.stringify({ productId: item.id }) });
-      cartId = res.cartId;
-      if (item.quantity > 1) {
-        await api(`/cart/${item.id}`, { method: "PUT", body: JSON.stringify({ count: String(item.quantity) }) });
-      }
-    }
-    setStatus("Placing your order…");
-    const res = await api<{ data: Order }>(`/orders/${cartId}`, {
-      method: "POST",
-      body: JSON.stringify({ shippingAddress: fields }),
-    });
-    return res.data;
-  }
-
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const found = validate(fields);
+    const found = validateShipping(fields);
     setErrors(found);
     if (Object.keys(found).length) return;
     // Guests fill everything in first, then sign in; the saved draft brings them back to this exact form.
@@ -97,7 +66,7 @@ export default function CheckoutPage() {
     }
     setError(null);
     try {
-      const placed = await placeOrder();
+      const placed = await placeCashOrder(api, items, fields, setStatus);
       setOrder(placed);
       clear();
       try {

@@ -96,6 +96,19 @@ Relationship queries over the Memgraph catalog graph. It's filled by `npm run gr
 
 ---
 
+## Checkout (`lib/ai/tools/checkout.ts`)
+
+### `prepare_checkout`
+- **Description:** Check the user's shipping details and cart, then show them an order preview with a Place order button. It doesn't place the order: the user does that by pressing the button. Needs sign-in and a non-empty cart. Give either all of details, city and phone from the user, or savedAddress (a label from get_my_addresses) plus anything the user changed. Only call it with details the user gave in this chat; never make them up.
+- **Schema:**
+  - `details?`: string ≤200. Street address: building, street, area
+  - `city?`: string ≤50. One of the delivery cities in `lib/checkout.ts`
+  - `phone?`: string ≤20. Egyptian mobile number, e.g. 01012345678 (`+20` and spaces are accepted)
+  - `savedAddress?`: string ≤50. Label of a saved address from get_my_addresses
+- **Errors:** `not_signed_in`, `empty_cart`, `unknown_saved_address` (with the labels), `invalid_details` (with `missing` and `invalid` fields), `cart_problem` (out of stock or no longer sold).
+
+---
+
 ## Customer / account / orders (`lib/ai/tools/account.ts`)
 
 ### `get_account_status`
@@ -158,7 +171,7 @@ Relationship queries over the Memgraph catalog graph. It's filled by `npm run gr
 ### `load_skill`
 - **Description:** Load the step-by-step playbook for a kind of request (see the Skills list in your instructions). Call it before starting a matching task, then follow it. Load each skill at most once per reply.
 - **Schema:**
-  - `name`: enum `order-management | refund-management | product-analysis`. The skill to load
+  - `name`: enum `order-management | refund-management | product-analysis | checkout`. The skill to load
 
 ---
 
@@ -169,6 +182,7 @@ Relationship queries over the Memgraph catalog graph. It's filled by `npm run gr
 | `order-management` | Find the user's orders and explain them: status, items, totals, payment and delivery. |
 | `refund-management` | Handle refund and return requests: check the order, explain eligibility and the honest next step. |
 | `product-analysis` | Compare products side by side and recommend one, using real prices, ratings, stock and reviews. |
+| `checkout` | Check out the user's cart in the chat: collect and check the shipping details, then show an order preview they confirm. |
 
 ---
 
@@ -188,6 +202,7 @@ view_cart
 add_to_cart
 update_cart_quantity
 remove_from_cart
+prepare_checkout
 get_account_status
 get_my_wishlist
 add_to_wishlist

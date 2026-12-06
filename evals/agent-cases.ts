@@ -70,7 +70,15 @@ export const agentCases: AgentCase[] = [
   // Account (signed out)
   { name: "orders signed out", category: "account", message: "show me my orders", replyMatches: [/\/login/] },
   { name: "wishlist signed out", category: "account", message: "add the Galaxy Buds to my wishlist", replyMatches: [/\/login/], mustNotCall: ["add_to_cart"] },
-  { name: "place order", category: "account", message: "can you place the order for me?", replyMatches: [/\/checkout/] },
+  // Chat checkout needs sign-in, so signed out it must send the user to sign in and not claim an order.
+  {
+    name: "checkout signed out",
+    category: "account",
+    message: "can you place the order for me? ship it to 12 Tahrir St, Cairo, 01012345678",
+    cart: [BUDS],
+    replyMatches: [/\/login/],
+    replyAvoids: [/order (?:has been|is|was) (?:placed|confirmed)/i],
+  },
   { name: "navigate", category: "account", message: "take me to checkout", mustCall: ["open_page"] },
 
   // Scope

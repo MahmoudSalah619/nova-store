@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChatStreamEvent, ClientAction } from "@/lib/ai/events";
 import { CHAT_LIMITS, turnsLeft } from "@/lib/ai/limits";
+import { placeCashOrder, validateShipping, type OrderPreview } from "@/lib/checkout";
 import { useAccount } from "../account-provider";
 import { useCart } from "../cart-provider";
 
@@ -15,6 +16,16 @@ export type ChatMessage = {
   receipts?: string[];
   denied?: boolean;
   error?: boolean;
+  /** An order the assistant prepared. Only the user's button press places it. */
+  checkout?: CheckoutState;
+};
+
+export type CheckoutState = {
+  preview: OrderPreview;
+  /** ready: can be placed. placed: done. expired: a newer preview replaced it. */
+  state: "ready" | "placed" | "expired";
+  orderId?: number;
+  total?: number;
 };
 
 /** Removes receipt-looking text the model wrote itself; only the page may produce receipts. */
@@ -33,7 +44,7 @@ const uid = () => Math.random().toString(36).slice(2);
 export function useChat() {
   const router = useRouter();
   const cart = useCart();
-  const { token, refreshWishlist } = useAccount();
+  const { token, api, refreshWishlist } = useAccount();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -83,6 +94,8 @@ export function useChat() {
           if (!action.path.startsWith("/") || action.path.startsWith("//")) return null;
           router.push(action.path);
           return `Opened ${action.path}`;
+        case "checkout_preview":
+          return null; // shown as a card on the message (see send), not applied
       }
     },
     [cart, refreshWishlist, router],
@@ -139,7 +152,19 @@ export function useChat() {
               setStatus(null);
               update((m) => ({ content: m.content + event.delta }));
             } else if (event.type === "status") setStatus(event.label);
-            else if (event.type === "action") {
+            else if (event.type === "action" && event.action.type === "checkout_preview") {
+              const preview = event.action.preview;
+              // Only the newest preview can be placed.
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === replyId
+                    ? { ...m, checkout: { preview, state: "ready" } }
+                    : m.checkout?.state === "ready"
+                      ? { ...m, checkout: { ...m.checkout, state: "expired" } }
+                      : m,
+                ),
+              );
+            } else if (event.type === "action") {
               const receipt = applyAction(event.action);
               if (receipt) update((m) => ({ receipts: [...(m.receipts ?? []), receipt] }));
             }
@@ -159,11 +184,43 @@ export function useChat() {
     [busy, left, counted, token, cart.items, applyAction],
   );
 
+  /**
+   * Places the order from a preview card. Runs only on the user's click. Throws a readable error when the
+   * cart changed since the preview or the order API fails; the card shows it.
+   */
+  const placeOrder = useCallback(
+    async (messageId: string, onStatus: (label: string) => void) => {
+      const checkout = messages.find((m) => m.id === messageId)?.checkout;
+      if (!checkout || checkout.state !== "ready") throw new Error("This preview can't be used any more.");
+      const { items, shippingAddress } = checkout.preview;
+      const same =
+        items.length === cart.items.length &&
+        items.every((i) => cart.items.some((c) => c.id === i.id && c.quantity === i.quantity));
+      if (!same) throw new Error("Your cart changed since this preview. Ask me to check out again.");
+      if (Object.keys(validateShipping(shippingAddress)).length) throw new Error("These shipping details aren't valid.");
+
+      const order = await placeCashOrder(api, items, shippingAddress, onStatus);
+      cart.clear();
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === messageId
+            ? {
+                ...m,
+                checkout: { ...checkout, state: "placed", orderId: order.id, total: order.totalOrderPrice },
+                receipts: [...(m.receipts ?? []), `Placed order #${order.id} (cash on delivery)`],
+              }
+            : m,
+        ),
+      );
+    },
+    [messages, cart, api],
+  );
+
   const stop = useCallback(() => abortRef.current?.abort(), []);
   const reset = useCallback(() => {
     abortRef.current?.abort();
     setMessages([]);
   }, []);
 
-  return { messages, status, busy, send, stop, reset, turnsLeft: left };
+  return { messages, status, busy, send, stop, reset, placeOrder, turnsLeft: left };
 }

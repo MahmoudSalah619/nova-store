@@ -1,4 +1,5 @@
 import type { CartProduct } from "@/lib/cart";
+import type { OrderPreview } from "@/lib/checkout";
 import type { StorePage } from "./identity";
 
 /**
@@ -10,7 +11,9 @@ export type ClientAction =
   | { type: "cart_set_quantity"; productId: string; quantity: number }
   | { type: "cart_remove"; productId: string }
   | { type: "wishlist_changed" }
-  | { type: "navigate"; page: StorePage | "product"; path: string };
+  | { type: "navigate"; page: StorePage | "product"; path: string }
+  /** Shows an order preview with a Place order button. The order is placed only if the user presses it. */
+  | { type: "checkout_preview"; preview: OrderPreview };
 
 /** One line of the newline-delimited JSON stream from POST /api/chat. */
 export type ChatStreamEvent =

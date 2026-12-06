@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { STORE } from "@/lib/ai/identity";
 import { CHAT_LIMITS, LIMIT_REACHED_TEXT } from "@/lib/ai/limits";
 import { LogoMark, SparkO } from "../logo";
+import { CheckoutCard } from "./checkout-card";
 import { MessageText } from "./message-text";
 import { stripFakeReceipts, useChat } from "./use-chat";
 
@@ -17,7 +18,8 @@ const SUGGESTIONS = [
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
-  const { messages, status, busy, send, stop, reset, turnsLeft } = useChat();
+  const { messages, status, busy, send, stop, reset, placeOrder, turnsLeft } = useChat();
+  const closeOnMobile = () => window.innerWidth < 640 && setOpen(false);
   const limitReached = turnsLeft === 0;
   // Shown once the reply to the user's message has finished, so it never interrupts a streaming answer.
   const showLimitNotice = !busy && messages.length > 0 && turnsLeft <= CHAT_LIMITS.warnWhenTurnsLeft;
@@ -101,7 +103,14 @@ export function ChatWidget() {
                       m.error ? "bg-red-500/10 text-red-600" : m.denied ? "border border-line bg-background" : "bg-surface"
                     }`}
                   >
-                    <MessageText text={stripFakeReceipts(m.content)} onNavigate={() => window.innerWidth < 640 && setOpen(false)} />
+                    <MessageText text={stripFakeReceipts(m.content)} onNavigate={closeOnMobile} />
+                    {m.checkout && (
+                      <CheckoutCard
+                        checkout={m.checkout}
+                        onPlace={(onStatus) => placeOrder(m.id, onStatus)}
+                        onNavigate={closeOnMobile}
+                      />
+                    )}
                     {m.receipts?.length ? (
                       <ul className="mt-2 space-y-1 border-t border-line pt-2">
                         {m.receipts.map((r, i) => (

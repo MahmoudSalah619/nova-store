@@ -1,11 +1,12 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { CITIES } from "@/lib/checkout";
 import { STORE } from "../identity";
 import type { Skill } from "./types";
 
 /**
  * Skills are Markdown files in this folder: a name and description between "---" lines, then the playbook.
- * "{currency}" in a playbook becomes the store's currency. They're loaded whole (not through document
+ * "{currency}" in a playbook becomes the store's currency, and "{cities}" the cities it delivers to. They're loaded whole (not through document
  * search), because following half a playbook is worse than not having it.
  */
 function readSkill(file: string): Skill {
@@ -14,14 +15,14 @@ function readSkill(file: string): Skill {
   const match = raw.match(/^---\nname: (.+)\ndescription: (.+)\n---\n([\s\S]+)$/);
   if (!match) throw new Error(`Skill ${file} needs "name" and "description" between "---" lines, then instructions`);
   const [, name, description, body] = match;
-  return { name, description, instructions: body.trim().replaceAll("{currency}", STORE.currency) };
+  return { name, description, instructions: body.trim().replaceAll("{currency}", STORE.currency).replaceAll("{cities}", CITIES.join(", ")) };
 }
 
 /**
  * Every skill the assistant can load. To add one, write a file like order-management.md and list it here.
  * Skills must stay inside the store's scope: the scope guard still refuses anything else.
  */
-export const SKILLS: readonly Skill[] = ["order-management.md", "refund-management.md", "product-analysis.md"].map(readSkill);
+export const SKILLS: readonly Skill[] = ["order-management.md", "refund-management.md", "product-analysis.md", "checkout.md"].map(readSkill);
 
 export const SKILL_NAMES = SKILLS.map((s) => s.name) as [string, ...string[]];
 
