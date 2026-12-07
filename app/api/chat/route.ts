@@ -5,6 +5,7 @@ import { AI_CONFIG, isAiConfigured } from "@/lib/ai/config";
 import type { ChatContext } from "@/lib/ai/context";
 import type { ChatStreamEvent, GraphStreamPayload } from "@/lib/ai/events";
 import { LIMIT_REACHED_TEXT } from "@/lib/ai/limits";
+import { tracingCallbacks } from "@/lib/ai/tracing";
 import { API_BASE } from "@/lib/types";
 
 /**
@@ -90,7 +91,13 @@ export async function POST(req: Request) {
         const history = messages.map((m) => (m.role === "user" ? new HumanMessage(m.content) : new AIMessage(m.content)));
         const graphStream = await getAgent().stream(
           { messages: history },
-          { context, streamMode: ["messages", "custom"], signal: req.signal, recursionLimit: RECURSION_LIMIT },
+          {
+            context,
+            streamMode: ["messages", "custom"],
+            signal: req.signal,
+            recursionLimit: RECURSION_LIMIT,
+            callbacks: tracingCallbacks(),
+          },
         );
 
         // Text from the current model call is held here, not streamed, until the claim guard's verdict
