@@ -14,6 +14,8 @@ import { API_BASE } from "@/lib/types";
  */
 
 const requestSchema = z.object({
+  /** One per chat. Optional, so tabs opened before it existed still work. */
+  chatId: z.string().min(1).max(64).optional(),
   messages: z
     .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1) }))
     .min(1)
@@ -75,7 +77,7 @@ export async function POST(req: Request) {
   }
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) return json({ error: "Invalid request." }, 400);
-  const { messages, cart } = parsed.data;
+  const { messages, cart, chatId } = parsed.data;
   const latest = messages[messages.length - 1];
   if (latest.role !== "user") return json({ error: "The last message must be from the user." }, 400);
   if (latest.content.length > AI_CONFIG.maxMessageChars) {
@@ -97,6 +99,8 @@ export async function POST(req: Request) {
             signal: req.signal,
             recursionLimit: RECURSION_LIMIT,
             callbacks: tracingCallbacks(),
+            // LangSmith groups runs with the same thread_id into one thread.
+            metadata: chatId ? { thread_id: chatId } : {},
           },
         );
 

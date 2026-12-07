@@ -124,6 +124,8 @@ export function useChat() {
           signal: controller.signal,
           headers: { "Content-Type": "application/json", ...(token ? { "x-store-token": token } : {}) },
           body: JSON.stringify({
+            // The first message's id names the whole chat, so LangSmith can group it as one thread.
+            chatId: history[0].id,
             messages: history.map((m) => ({ role: m.role, content: forModel(m) })),
             cart: cart.items.map(({ id, title, price, quantity }) => ({ id, title, price, quantity })),
           }),
